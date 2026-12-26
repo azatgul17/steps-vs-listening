@@ -17,3 +17,5 @@ venv/
 
 # mac
 .DS_Store
+*.xml
+dsa210 proje/
