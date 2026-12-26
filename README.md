@@ -15,7 +15,7 @@ The analysis uses the **1,119 days** where both sources overlap (5 Nov 2023 – 
 
 The raw exports are not in this repo. The Health export is ~170 MB and has other health records in it, and the Spotify files include IP addresses and every song I played. The scripts in `scripts/` turn them into the small CSVs in `data/`, which only hold totals per day and hour.
 
-## First results
+## Results
 
 **At the day level, no.** Days with more steps don't have more listening (Spearman ρ = −0.02, p = 0.53). It's the same on weekdays and weekends, and the same if I only count plays on my phone.
 
@@ -25,21 +25,26 @@ Splitting the days into four equal groups by steps, the most-walking and least-w
 
 ![Listening by step quartile](figures/listening_by_step_quartile.png)
 
-**At the hour level, yes.** Looking only at waking hours (08:00–23:59), music is playing in 41% of hours where I took 500+ steps, compared with 16% of hours where I barely moved (<100 steps).
+**At the hour level, yes.** Looking only at waking hours (08:00–23:59), steps and listening minutes in the same hour are positively correlated (ρ = 0.27). Music is playing in 41% of hours where I took 500+ steps, compared with 16% of hours where I barely moved (<100 steps).
 
 ![Music share by hourly steps](figures/music_share_by_hourly_steps.png)
 
-So walking doesn't seem to add music to my day. It changes *when* I listen: the music moves to the hours I'm on my feet. The daily curves of steps and listening have almost the same shape.
+Across the day, the average steps curve and the average listening curve have almost the same shape, so a fair question is whether this is just "evenings": I walk more and listen more later in the day.
 
 ![Hour of day profile](figures/hour_of_day_profile.png)
 
-### Things to keep in mind
-- Steps are only counted when the phone is on me. An hour with <100 steps can also mean the phone was on a desk, and then I'm probably not listening on it either. That could make the hourly gap look bigger than it really is.
-- Time of day affects both walking and listening. Leaving out the night hours helps, but it doesn't fully remove that effect.
+It isn't. Comparing walking hours with still hours **at the same clock hour**, walking hours have more music in all 16 hours from 08:00 to 23:00. The gap is largest in the morning, when I almost never listen unless I'm on the move. A Cochran–Mantel–Haenszel test stratified by hour gives χ² = 857 (p < 0.001).
 
-## Next steps
-- Test whether the hourly difference holds up statistically
-- Check that it isn't just because I walk and listen more in the evenings
+![Walking vs still at the same hour](figures/music_share_same_hour.png)
+
+The same holds inside a single day. On the median day, walking hours had music 23 percentage points more often than still hours, and walking hours came out ahead on 77% of days (Wilcoxon signed-rank, p < 0.001). Comparing within a day cancels out anything that affects the whole day, like weather or exam weeks.
+
+**So walking doesn't add music to my day, it moves it.** My total listening stays about the same, but more of it happens in the hours I'm on my feet.
+
+### Limitations
+- Steps are only counted when the phone is on me. An hour with <100 steps can also mean the phone was on a desk, and then I'm probably not listening on it either. That could make the hourly gap look bigger than it is.
+- Hours from the same day aren't independent, so the p-values above are more optimistic than they look. The direction of the result is very consistent though (16 of 16 clock hours, 77% of days).
+- All times are in Istanbul time, including the roughly 7% of listening that happened on trips abroad.
 
 ## Repo layout
 
@@ -61,4 +66,6 @@ python scripts/prepare_spotify.py <spotify_folder>
 python scripts/analysis.py
 ```
 
-DSA 210 course project, Sabancı University, Fall 2026.
+---
+
+Azat Gül · DSA 210, Sabancı University, Fall 2026

@@ -1,10 +1,10 @@
-# raw personal exports - never commit
-export.xml
-export_cda.xml
-export.zip
+# raw personal exports (never commit)
+dsa210 proje/
 apple_health_export/
-Streaming_History_*.json
+export.zip
+*.xml
 Spotify Extended Streaming History/
+Streaming_History_*.json
 my_spotify_data.zip
 data/raw/
 
@@ -17,5 +17,3 @@ venv/
 
 # mac
 .DS_Store
-*.xml
-dsa210 proje/
