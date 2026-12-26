@@ -1,4 +1,4 @@
-"""First look: do I listen to more music on days I walk more?
+"""Do I listen to more music on days I walk more?
 
 Usage:
     python scripts/analysis.py
@@ -100,6 +100,34 @@ hw2 = wake.groupby("walking", observed=True).agg(
 print("Waking hours only (08:00-23:59):")
 print(hw2.round(1).to_string())
 
+rho_h, p_h = stats.spearmanr(wake.steps, wake.minutes)
+print(f"Hourly (08-23) steps vs minutes: Spearman rho={rho_h:.3f} (p={p_h:.2g})")
+
+# Is it just that I both walk and listen more in the evening?
+# Compare walking (100+ steps) and still (<100) hours *within the same clock hour*.
+wake = wake.assign(walking=wake.steps >= 100, music=wake.minutes > 1)
+by_hour = wake.groupby(["hour", "walking"]).music.mean().unstack() * 100
+print(by_hour.round(1).to_string())
+print(f"Clock hours where walking hours have more music: {(by_hour[True] > by_hour[False]).sum()} of {len(by_hour)}")
+
+# Cochran-Mantel-Haenszel test, stratified by clock hour
+num = var = 0.0
+for _, s in wake.groupby("hour"):
+    n = len(s)
+    n1, m1 = s.walking.sum(), s.music.sum()
+    a = (s.walking & s.music).sum()
+    num += a - n1 * m1 / n
+    var += n1 * (n - n1) * m1 * (n - m1) / (n * n * (n - 1))
+cmh = num ** 2 / var
+print(f"CMH chi2={cmh:.1f} (p={stats.chi2.sf(cmh, 1):.2g})")
+
+# Same comparison inside each day, so day-level things (weather, exams...) cancel out
+per_day = wake.groupby(["date", "walking"]).music.mean().unstack().dropna()
+diff = (per_day[True] - per_day[False]) * 100
+w_stat, w_p = stats.wilcoxon(diff)
+print(f"Days with both kinds of hours: {len(diff)}; median difference {diff.median():.1f} pp; "
+      f"walking hours had more music on {(diff > 0).mean() * 100:.0f}% of days; Wilcoxon p={w_p:.2g}")
+
 profile = h.groupby("hour").agg(steps=("steps", "mean"), minutes=("minutes", "mean"))
 
 # ---------- figures ----------
@@ -158,4 +186,20 @@ ax.set_ylim(0, 55)
 ax.grid(axis="x", visible=False)
 fig.tight_layout()
 fig.savefig(FIG / "music_share_by_hourly_steps.png", dpi=150)
+plt.close(fig)
+
+# 5. same clock hour, walking vs still
+fig, ax = plt.subplots(figsize=(8, 4.5))
+ax.plot(by_hour.index, by_hour[True], color=BLUE, linewidth=2, marker="o", markersize=5)
+ax.plot(by_hour.index, by_hour[False], color=ORANGE, linewidth=2, marker="o", markersize=5)
+ax.text(23.3, by_hour[True].iloc[-1], "walking\n(100+ steps)", color=TEXT, va="center")
+ax.text(23.3, by_hour[False].iloc[-1], "still\n(<100 steps)", color=TEXT, va="center")
+ax.set_title("Hours with music, walking vs. still, at the same time of day")
+ax.set_ylabel("% of hours with >1 min of Spotify")
+ax.set_xticks(range(8, 24, 2))
+ax.set_xticklabels([f"{h:02d}:00" for h in range(8, 24, 2)])
+ax.set_xlim(7.5, 25.5)
+ax.set_ylim(0, 55)
+fig.tight_layout()
+fig.savefig(FIG / "music_share_same_hour.png", dpi=150)
 plt.close(fig)
