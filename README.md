@@ -38,28 +38,26 @@ So walking doesn't seem to add music to my day. It changes *when* I listen: the 
 - Time of day affects both walking and listening. Leaving out the night hours helps, but it doesn't fully remove that effect.
 
 ## Next steps
-- [ ] Compare exam weeks and holidays using Sabancı's academic calendar
-- [ ] Check whether *what* I listen to (artists, skips, shuffle) changes on walking hours
-- [ ] Control for hour of day and weekday properly (e.g. a regression)
-- [ ] Hypothesis tests for the hourly result
+- Test whether the hourly difference holds up statistically
+- Check that it isn't just because I walk and listen more in the evenings
 
 ## Repo layout
 
 ```
-data/       cleaned daily / hourly CSVs + daily_merged.csv
-figures/    charts used above
+data/      cleaned daily and hourly CSVs
+figures/   charts used above
 scripts/
-  prepare_steps.py     Apple Health export.xml  -> data/daily_steps.csv, hourly_steps.csv
-  prepare_spotify.py   Spotify JSON files       -> data/daily_listening.csv, hourly_listening.csv
-  analysis.py          merges both, prints the numbers, draws the figures
+  prepare_steps.py    Health export -> step CSVs
+  prepare_spotify.py  Spotify files -> listening CSVs
+  analysis.py         numbers and figures
 ```
 
 ## Running it
 
 ```bash
 pip install -r requirements.txt
-python scripts/prepare_steps.py path/to/apple_health_export/export.xml
-python scripts/prepare_spotify.py "path/to/Spotify Extended Streaming History"
+python scripts/prepare_steps.py <export.xml>
+python scripts/prepare_spotify.py <spotify_folder>
 python scripts/analysis.py
 ```
 
