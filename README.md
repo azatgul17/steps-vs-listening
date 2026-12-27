@@ -39,6 +39,8 @@ It isn't. Comparing walking hours with still hours **at the same clock hour**, w
 
 The same holds inside a single day. On the median day, walking hours had music 23 percentage points more often than still hours, and walking hours came out ahead on 77% of days (Wilcoxon signed-rank, p < 0.001). Comparing within a day cancels out anything that affects the whole day, like weather or exam weeks.
 
+The cut-offs above (100 steps for "walking", 1 minute for "music") are my own choice, so I re-ran the comparison with 50, 100 and 200 steps and with 1 and 5 minutes. In every combination walking hours have more music in 16 of 16 clock hours and on 69–79% of days. The full table is in [`data/robustness_thresholds.csv`](data/robustness_thresholds.csv).
+
 **So walking doesn't add music to my day, it moves it.** My total listening stays about the same, but more of it happens in the hours I'm on my feet.
 
 ### Limitations

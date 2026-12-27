@@ -128,6 +128,27 @@ w_stat, w_p = stats.wilcoxon(diff)
 print(f"Days with both kinds of hours: {len(diff)}; median difference {diff.median():.1f} pp; "
       f"walking hours had more music on {(diff > 0).mean() * 100:.0f}% of days; Wilcoxon p={w_p:.2g}")
 
+# Robustness: does the result depend on the cut-offs I picked?
+# "walking" = at least N steps in the hour, "music" = more than M minutes of Spotify
+base = h[h.hour.between(8, 23)]
+rows = []
+for min_steps in (50, 100, 200):
+    for min_minutes in (1, 5):
+        t = base.assign(walking=base.steps >= min_steps, music=base.minutes > min_minutes)
+        bh = t.groupby(["hour", "walking"]).music.mean().unstack()
+        pdy = t.groupby(["date", "walking"]).music.mean().unstack().dropna()
+        rows.append({
+            "walking if steps >=": min_steps,
+            "music if minutes >": min_minutes,
+            "walking hours w/ music %": round(t[t.walking].music.mean() * 100, 1),
+            "still hours w/ music %": round(t[~t.walking].music.mean() * 100, 1),
+            "clock hours walking ahead": f"{(bh[True] > bh[False]).sum()}/{len(bh)}",
+            "days walking ahead %": round((pdy[True] > pdy[False]).mean() * 100),
+        })
+robust = pd.DataFrame(rows)
+robust.to_csv(DATA / "robustness_thresholds.csv", index=False)
+print(robust.to_string(index=False))
+
 profile = h.groupby("hour").agg(steps=("steps", "mean"), minutes=("minutes", "mean"))
 
 # ---------- figures ----------

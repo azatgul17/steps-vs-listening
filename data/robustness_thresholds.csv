@@ -1,0 +1,7 @@
+walking if steps >=,music if minutes >,walking hours w/ music %,still hours w/ music %,clock hours walking ahead,days walking ahead %
+50,1,39.9,14.1,16/16,79
+50,5,32.9,12.0,16/16,74
+100,1,41.5,15.9,16/16,77
+100,5,34.3,13.4,16/16,72
+200,1,43.0,19.2,16/16,74
+200,5,35.4,16.1,16/16,69
