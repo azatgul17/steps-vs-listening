@@ -76,6 +76,21 @@ high = df.loc[df.step_group == "Highest 25%", "minutes"]
 u, p = stats.mannwhitneyu(high, low, alternative="greater")
 print(f"Highest vs lowest quartile, Mann-Whitney (greater): p={p:.2g}")
 
+# Spearman only sees a steady up or down trend, so also test for *any* difference
+# between the four groups, and compare the middle half with the two outer groups
+kw, p = stats.kruskal(*[g.minutes for _, g in df.groupby("step_group", observed=True)])
+middle = df.step_group.isin(["Lower-middle", "Upper-middle"])
+print(f"Any difference between the 4 groups, Kruskal-Wallis: H={kw:.1f} (p={p:.2g})")
+print(f"Median minutes: middle half {df[middle].minutes.median():.0f}, outer groups {df[~middle].minutes.median():.0f}")
+
+# Same test after ranking each day only against days from the same 3 months,
+# because both my steps and my listening drift over the years
+period = df.date.dt.to_period("Q")
+group_in_period = pd.qcut(df.groupby(period).steps.rank(pct=True), 4, labels=False)
+minutes_rank = df.groupby(period).minutes.rank(pct=True)
+kw, p = stats.kruskal(*[g for _, g in minutes_rank.groupby(group_in_period)])
+print(f"  within the same 3 months: H={kw:.1f} (p={p:.2g})")
+
 # ---------- hourly ----------
 hs = pd.read_csv(DATA / "hourly_steps.csv", parse_dates=["date"])
 hl = pd.read_csv(DATA / "hourly_listening.csv", parse_dates=["date"])
@@ -148,6 +163,45 @@ for min_steps in (50, 100, 200):
 robust = pd.DataFrame(rows)
 robust.to_csv(DATA / "robustness_thresholds.csv", index=False)
 print(robust.to_string(index=False))
+
+# Was the phone just lying on a desk? An hour with 0 steps can mean I sat still or
+# that the phone wasn't on me. Repeat the comparison using only hours with at least
+# 1 step, when the phone was definitely with me for part of the hour.
+# The interval resamples whole days, because hours of one day aren't independent.
+def clock_hour_gap(t, n_boot=2000, seed=210):
+    """Walking minus still, in percentage points, averaged over clock hours."""
+    day = t.date.factorize()[0]
+    counts = np.zeros((day.max() + 1, 16, 2, 2))  # day, clock hour, walking, (hours, hours with music)
+    idx = (day, t.hour.to_numpy() - 8, t.walking.to_numpy().astype(int))
+    np.add.at(counts, idx + (0,), 1)
+    np.add.at(counts, idx + (1,), t.music.to_numpy().astype(int))
+
+    def gap(c):
+        share = c[..., 1] / c[..., 0]
+        return np.average(share[:, 1] - share[:, 0], weights=c[..., 0].sum(axis=1)) * 100
+
+    rng = np.random.default_rng(seed)
+    boot = [gap(counts[rng.integers(0, len(counts), len(counts))].sum(axis=0)) for _ in range(n_boot)]
+    return gap(counts.sum(axis=0)), *np.percentile(boot, [2.5, 97.5])
+
+
+rows = []
+for name, t in [("all waking hours", wake), ("only hours with 1+ steps", wake[wake.steps > 0])]:
+    est, lo, hi = clock_hour_gap(t)
+    bh = t.groupby(["hour", "walking"]).music.mean().unstack()
+    rows.append({
+        "hours used": name,
+        "n hours": len(t),
+        "walking hours w/ music %": round(t[t.walking].music.mean() * 100, 1),
+        "still hours w/ music %": round(t[~t.walking].music.mean() * 100, 1),
+        "gap at same clock hour (pp)": round(est, 1),
+        "95% CI low": round(lo, 1),
+        "95% CI high": round(hi, 1),
+        "clock hours walking ahead": f"{(bh[True] > bh[False]).sum()}/{len(bh)}",
+    })
+phone = pd.DataFrame(rows)
+phone.to_csv(DATA / "phone_with_me_check.csv", index=False)
+print(phone.to_string(index=False))
 
 profile = h.groupby("hour").agg(steps=("steps", "mean"), minutes=("minutes", "mean"))
 

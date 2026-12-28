@@ -21,7 +21,7 @@ The raw exports are not in this repo. The Health export is ~170 MB and has other
 
 ![Each dot is one day](figures/steps_vs_minutes_scatter.png)
 
-Splitting the days into four equal groups by steps, the most-walking and least-walking days both come out at a median of 87 minutes. The middle groups listen a bit more.
+Splitting the days into four equal groups by steps, the most-walking and least-walking days both come out at a median of 87 minutes. The two middle groups listen more (125 and 103 minutes), and that difference is unlikely to be chance (Kruskal–Wallis p < 0.001). Part of it is timing, since both my steps and my listening changed over the three years: comparing days only with others from the same three months makes the pattern weaker (p = 0.015). So there is no "more steps, more music" trend, but my very still and very active days are both a bit quieter.
 
 ![Listening by step quartile](figures/listening_by_step_quartile.png)
 
@@ -41,11 +41,13 @@ The same holds inside a single day. On the median day, walking hours had music 2
 
 The cut-offs above (100 steps for "walking", 1 minute for "music") are my own choice, so I re-ran the comparison with 50, 100 and 200 steps and with 1 and 5 minutes. In every combination walking hours have more music in 16 of 16 clock hours and on 69–79% of days. The full table is in [`data/robustness_thresholds.csv`](data/robustness_thresholds.csv).
 
-**So walking doesn't add music to my day, it moves it.** My total listening stays about the same, but more of it happens in the hours I'm on my feet.
+**What if the phone was just on a desk?** An hour with 0 steps can mean I sat still, or that the phone wasn't on me. Keeping only hours with at least 1 step, the gap at the same clock hour drops from 22 to 13 percentage points (95% CI 10.5–14.8, resampling whole days), but walking hours are still ahead in 16 of 16 clock hours. So a good part of the gap comes from hours with no steps at all, and the rest doesn't. Numbers are in [`data/phone_with_me_check.csv`](data/phone_with_me_check.csv).
+
+**So walking more doesn't go with more music over the whole day, but it does go with when I listen.** Days with more steps don't have more listening in total, but the music is more likely to be on in the hours I'm on my feet.
 
 ### Limitations
-- Steps are only counted when the phone is on me. An hour with <100 steps can also mean the phone was on a desk, and then I'm probably not listening on it either. That could make the hourly gap look bigger than it is.
-- Hours from the same day aren't independent, so the p-values above are more optimistic than they look. The direction of the result is very consistent though (16 of 16 clock hours, 77% of days).
+- Steps are only counted when the phone is on me. An hour with <100 steps can also mean the phone was on a desk, and then I'm probably not listening on it either. Dropping the 0-step hours shrinks the gap by almost half, so 13 points is the safer number to quote.
+- Hours from the same day aren't independent, so the hourly p-values above are too optimistic; the 95% CI resamples whole days to allow for this. The direction of the result is very consistent though (16 of 16 clock hours, 77% of days).
 - All times are in Istanbul time, including the roughly 7% of listening that happened on trips abroad.
 
 ## Repo layout
