@@ -13,7 +13,7 @@ I almost always have headphones in when I'm outside, so I expected the days I wa
 
 The analysis uses the **1,119 days** where both sources overlap (5 Nov 2023 – 28 Nov 2026).
 
-The raw exports are not in this repo. The Health export is ~170 MB and has other health records in it, and the Spotify files include IP addresses and every song I played. The scripts in `scripts/` turn them into the small CSVs in `data/`, which only hold totals per day and hour.
+The raw exports are not in this repo. The Health export is ~170 MB and has other health records in it, and the Spotify files include IP addresses and every song I played. The scripts in `scripts/` turn them into the small CSVs in `data/`, which hold totals per day and hour, plus one row per walk (date only) saying whether music was on before and after it started.
 
 ## Results
 
@@ -43,11 +43,18 @@ The cut-offs above (100 steps for "walking", 1 minute for "music") are my own ch
 
 **What if the phone was just on a desk?** An hour with 0 steps can mean I sat still, or that the phone wasn't on me. Keeping only hours with at least 1 step, the gap at the same clock hour drops from 22 to 13 percentage points (95% CI 10.5–14.8, resampling whole days), but walking hours are still ahead in 16 of 16 clock hours. So a good part of the gap comes from hours with no steps at all, and the rest doesn't. Numbers are in [`data/phone_with_me_check.csv`](data/phone_with_me_check.csv).
 
-**So walking more doesn't go with more music over the whole day, but it does go with when I listen.** Days with more steps don't have more listening in total, but the music is more likely to be on in the hours I'm on my feet.
+**Is the music on while I'm actually walking?** This one surprised me. An hour with 100+ steps is mostly not walking, so I looked inside those hours minute by minute. Music was playing on my phone in 7% of the minutes I was walking (60+ steps), but in 14% of the minutes with no steps. The difference holds when I only compare minutes from the same hour (−6.5 points, 95% CI −7.6 to −5.4).
+
+The start of a walk shows the same thing. Across 1,058 walks, music doesn't switch on when I set off. It drops from about 10% to 3%, and is back to 12% half an hour later.
+
+![Music around the start of a walk](figures/music_around_walk_start.png)
+
+**So more steps don't mean more music, and I'm not really listening while I walk.** Hours with some walking in them do have more music than hours without, but the music is on around the walk, not during it. I started this project assuming the opposite.
 
 ### Limitations
 - Steps are only counted when the phone is on me. An hour with <100 steps can also mean the phone was on a desk, and then I'm probably not listening on it either. Dropping the 0-step hours shrinks the gap by almost half, so 13 points is the safer number to quote.
 - Hours from the same day aren't independent, so the hourly p-values above are too optimistic; the 95% CI resamples whole days to allow for this. The direction of the result is very consistent though (16 of 16 clock hours, 77% of days).
+- The iPhone saves steps in blocks of up to about 10 minutes, and I spread them evenly over the block, so the minute-level numbers are estimates.
 - All times are in Istanbul time, including the roughly 7% of listening that happened on trips abroad.
 
 ## Repo layout
@@ -58,6 +65,7 @@ figures/   charts used above
 scripts/
   prepare_steps.py    Health export -> step CSVs
   prepare_spotify.py  Spotify files -> listening CSVs
+  prepare_minutes.py  both exports -> minute-level CSVs
   analysis.py         numbers and figures
 ```
 
@@ -67,6 +75,7 @@ scripts/
 pip install -r requirements.txt
 python scripts/prepare_steps.py <export.xml>
 python scripts/prepare_spotify.py <spotify_folder>
+python scripts/prepare_minutes.py <export.xml> <spotify_folder>
 python scripts/analysis.py
 ```
 

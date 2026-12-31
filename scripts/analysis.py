@@ -203,6 +203,40 @@ phone = pd.DataFrame(rows)
 phone.to_csv(DATA / "phone_with_me_check.csv", index=False)
 print(phone.to_string(index=False))
 
+# Inside the hour: is music on while I'm actually walking, or just around it?
+# (built from the raw exports by prepare_minutes.py)
+def day_bootstrap(table, stat, n_boot=2000, seed=210):
+    """Estimate and 95% CI for stat(sums), resampling whole days."""
+    daily = table.groupby("date").sum().to_numpy(dtype=float)
+    rng = np.random.default_rng(seed)
+    boot = [stat(daily[rng.integers(0, len(daily), len(daily))].sum(axis=0)) for _ in range(n_boot)]
+    return stat(daily.sum(axis=0)), *np.percentile(boot, [2.5, 97.5], axis=0)
+
+
+mins = pd.read_csv(DATA / "hourly_minutes.csv")
+cols = ["date", "walking_min", "walking_music_min", "no_step_min", "no_step_music_min"]
+for name, stat in [("walking minutes (60+ steps)", lambda x: x[1] / x[0] * 100),
+                   ("minutes with no steps", lambda x: x[3] / x[2] * 100),
+                   ("difference (pp)", lambda x: (x[1] / x[0] - x[3] / x[2]) * 100)]:
+    est, lo, hi = day_bootstrap(mins[cols], stat)
+    print(f"Music on, {name}, in hours with 100+ steps: {est:.1f} (95% CI {lo:.1f} to {hi:.1f})")
+
+# only compare minutes of the *same* hour: hours with at least 5 minutes of each kind
+both = mins[(mins.walking_min >= 5) & (mins.no_step_min >= 5)]
+gap_same_hour = pd.DataFrame({
+    "date": both.date, "hours": 1,
+    "gap": both.walking_music_min / both.walking_min - both.no_step_music_min / both.no_step_min,
+})
+est, lo, hi = day_bootstrap(gap_same_hour, lambda x: x[1] / x[0] * 100)
+print(f"  same hour, walking minus no steps ({len(both)} hours): {est:.1f} pp (95% CI {lo:.1f} to {hi:.1f})")
+
+walks = pd.read_csv(DATA / "walk_starts.csv")
+walks.insert(1, "n", 1)
+offsets = np.array([int(c) for c in walks.columns[2:]])
+around, around_lo, around_hi = day_bootstrap(walks, lambda x: x[1:] / x[0] * 100)
+print(f"Music on around the start of {len(walks)} walks:")
+print("  " + "  ".join(f"{o:+d} min: {v:.0f}%" for o, v in zip(offsets, around)))
+
 profile = h.groupby("hour").agg(steps=("steps", "mean"), minutes=("minutes", "mean"))
 
 # ---------- figures ----------
@@ -277,4 +311,19 @@ ax.set_xlim(7.5, 25.5)
 ax.set_ylim(0, 55)
 fig.tight_layout()
 fig.savefig(FIG / "music_share_same_hour.png", dpi=150)
+plt.close(fig)
+
+# 6. around the start of a walk
+fig, ax = plt.subplots(figsize=(8, 4.2))
+ax.fill_between(offsets, around_lo, around_hi, color=BLUE, alpha=0.15, linewidth=0)
+ax.plot(offsets, around, color=BLUE, linewidth=2, marker="o", markersize=5)
+ax.axvline(0, color=TEXT2, linewidth=1, linestyle="--")
+ax.text(0.7, 17, "walk starts", color=TEXT2, va="center")
+ax.set_title(f"Music before and after I start walking ({len(walks):,} walks)")
+ax.set_ylabel("% of walks with music on")
+ax.set_xlabel("Minutes from the start of the walk (band = 95% CI)")
+ax.set_ylim(0, 18)
+ax.set_xticks(range(-30, 31, 10))
+fig.tight_layout()
+fig.savefig(FIG / "music_around_walk_start.png", dpi=150)
 plt.close(fig)
