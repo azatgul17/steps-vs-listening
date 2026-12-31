@@ -294,6 +294,7 @@ bars = ax.bar(labels, q.median_minutes, color=BLUE, width=0.6)
 for b, v in zip(bars, q.median_minutes):
     ax.text(b.get_x() + b.get_width() / 2, v + 2, f"{v:.0f} min", ha="center", color=TEXT)
 ax.set_title("Median listening time by how much I walked")
+ax.set_ylim(0, q.median_minutes.max() * 1.15)  # room for the label on the tallest bar
 ax.set_ylabel("Minutes of Spotify per day")
 ax.grid(axis="x", visible=False)
 fig.tight_layout()
