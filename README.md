@@ -49,7 +49,13 @@ The start of a walk shows the same thing. Across 1,058 walks, music doesn't swit
 
 ![Music around the start of a walk](figures/music_around_walk_start.png)
 
-**So more steps don't mean more music, and I'm not really listening while I walk.** Hours with some walking in them do have more music than hours without, but the music is on around the walk, not during it. I started this project assuming the opposite.
+**Has this always been the case?** No, and one number for three years hides it. Using hours with at least 1 step, the gap at the same clock hour grew from 5.0 points in 2024 to 16.5 in 2025 and 20.6 in 2026 ([`data/gap_by_year.csv`](data/gap_by_year.csv)).
+
+Looking at minutes instead, there was one period when I did listen more while walking: from April to September 2025 music was on in 18% of my walking minutes, against 3–9% in the other quarters since 2024. The band is wide because a lot of it comes from a small number of days, mostly in June and July, so I wouldn't read it as more than a summer routine. Since October 2025 I listen more in general, but in the minutes I'm not walking.
+
+![Walking and no-step minutes by quarter](figures/walking_music_by_quarter.png)
+
+**So more steps don't mean more music, and most of the time I'm not listening while I walk.** Hours with some walking in them do have more music than hours without, but the music is on around the walk, not during it. I started this project assuming the opposite.
 
 ### Limitations
 - Steps are only counted when the phone is on me. An hour with <100 steps can also mean the phone was on a desk, and then I'm probably not listening on it either. Dropping the 0-step hours shrinks the gap by almost half, so 13 points is the safer number to quote.

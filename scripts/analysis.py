@@ -237,6 +237,37 @@ around, around_lo, around_hi = day_bootstrap(walks, lambda x: x[1:] / x[0] * 100
 print(f"Music on around the start of {len(walks)} walks:")
 print("  " + "  ".join(f"{o:+d} min: {v:.0f}%" for o, v in zip(offsets, around)))
 
+# Is it the same every year? (2023 has only 57 days, so it is left out)
+rows = []
+for year, t in wake[(wake.steps > 0) & (wake.date.dt.year >= 2024)].groupby(wake.date.dt.year):
+    est, lo, hi = clock_hour_gap(t)
+    rows.append({"year": year, "days": t.date.nunique(),
+                 "walking hours w/ music %": round(t[t.walking].music.mean() * 100, 1),
+                 "still hours w/ music %": round(t[~t.walking].music.mean() * 100, 1),
+                 "gap at same clock hour (pp)": round(est, 1),
+                 "95% CI low": round(lo, 1), "95% CI high": round(hi, 1)})
+yearly = pd.DataFrame(rows)
+yearly.to_csv(DATA / "gap_by_year.csv", index=False)
+print("Hours with 1+ steps, by year:")
+print(yearly.to_string(index=False))
+
+# and the minute-level comparison, every three months
+quarter = pd.PeriodIndex(mins.date, freq="Q")
+rows = []
+for name, t in mins[cols].groupby(quarter):
+    if name.year < 2024:
+        continue
+    row = {"quarter": f"{name.year} Q{name.quarter}"}
+    for key, stat in [("walking", lambda x: x[1] / x[0] * 100),
+                      ("no_steps", lambda x: x[3] / x[2] * 100),
+                      ("diff", lambda x: (x[1] / x[0] - x[3] / x[2]) * 100)]:
+        row[key], row[key + "_lo"], row[key + "_hi"] = np.round(day_bootstrap(t, stat), 1)
+    rows.append(row)
+quarterly = pd.DataFrame(rows)
+quarterly.to_csv(DATA / "walking_minutes_by_quarter.csv", index=False)
+print("Music on, walking minutes vs minutes with no steps:")
+print(quarterly.to_string(index=False))
+
 profile = h.groupby("hour").agg(steps=("steps", "mean"), minutes=("minutes", "mean"))
 
 # ---------- figures ----------
@@ -326,4 +357,22 @@ ax.set_ylim(0, 18)
 ax.set_xticks(range(-30, 31, 10))
 fig.tight_layout()
 fig.savefig(FIG / "music_around_walk_start.png", dpi=150)
+plt.close(fig)
+
+# 7. walking minutes vs minutes with no steps, every three months
+fig, ax = plt.subplots(figsize=(8, 4.5))
+x = np.arange(len(quarterly))
+for key, color in [("walking", BLUE), ("no_steps", ORANGE)]:
+    ax.fill_between(x, quarterly[key + "_lo"], quarterly[key + "_hi"], color=color, alpha=0.15, linewidth=0)
+    ax.plot(x, quarterly[key], color=color, linewidth=2, marker="o", markersize=5)
+ax.text(x[-1] + 0.25, quarterly.walking.iloc[-1], "walking\n(60+ steps/min)", color=TEXT, va="center")
+ax.text(x[-1] + 0.25, quarterly.no_steps.iloc[-1], "no steps", color=TEXT, va="center")
+ax.set_title("Music while walking vs. not, every three months")
+ax.set_ylabel("% of minutes with music on")
+ax.set_xticks(x)
+ax.set_xticklabels([q.replace(" ", "\n") if q.endswith("Q1") else q[-2:] for q in quarterly.quarter])
+ax.set_xlim(-0.4, len(x) + 1.6)
+ax.set_ylim(0, None)
+fig.tight_layout()
+fig.savefig(FIG / "walking_music_by_quarter.png", dpi=150)
 plt.close(fig)
