@@ -251,7 +251,22 @@ yearly.to_csv(DATA / "gap_by_year.csv", index=False)
 print("Hours with 1+ steps, by year:")
 print(yearly.to_string(index=False))
 
-# and the minute-level comparison, every three months
+# My summer in Maryland (Work and Travel) against everything else
+in_us = mins.date.between("2025-06-07", "2025-09-14")
+rows = []
+for name, t in [("Maryland, summer 2025", mins[in_us]), ("Rest of the time", mins[~in_us])]:
+    row = {"where": name, "days": t.date.nunique()}
+    for key, stat in [("walking", lambda x: x[1] / x[0] * 100),
+                      ("no_steps", lambda x: x[3] / x[2] * 100),
+                      ("diff", lambda x: (x[1] / x[0] - x[3] / x[2]) * 100)]:
+        row[key], row[key + "_lo"], row[key + "_hi"] = np.round(day_bootstrap(t[cols], stat), 1)
+    rows.append(row)
+place = pd.DataFrame(rows)
+place.to_csv(DATA / "maryland_vs_rest.csv", index=False)
+print("Music on, walking minutes vs minutes with no steps:")
+print(place.to_string(index=False))
+
+# and the same comparison, every three months
 quarter = pd.PeriodIndex(mins.date, freq="Q")
 rows = []
 for name, t in mins[cols].groupby(quarter):
@@ -376,4 +391,23 @@ ax.set_xlim(-0.4, len(x) + 1.6)
 ax.set_ylim(0, None)
 fig.tight_layout()
 fig.savefig(FIG / "walking_music_by_quarter.png", dpi=150)
+plt.close(fig)
+
+# 8. Maryland vs the rest: who listens while walking?
+fig, ax = plt.subplots(figsize=(8, 4.2))
+for i, (key, color, label) in enumerate([("walking", BLUE, "walking"), ("no_steps", ORANGE, "no steps")]):
+    pos = np.arange(len(place))[::-1] + (i - 0.5) * 0.36
+    err = [place[key] - place[key + "_lo"], place[key + "_hi"] - place[key]]
+    bars = ax.bar(pos, place[key], width=0.34, color=color, yerr=err, ecolor=TEXT2, capsize=3, label=label)
+    for x_, v, hi in zip(pos, place[key], place[key + "_hi"]):
+        ax.text(x_, hi + 0.8, f"{v:.0f}%", ha="center", color=TEXT)
+ax.set_xticks(np.arange(len(place))[::-1])
+ax.set_xticklabels([f"{w}\n({d:,} days)" for w, d in zip(place["where"], place.days)])
+ax.set_title("How often music is on, walking vs. no steps")
+ax.set_ylabel("% of minutes with music on")
+ax.set_ylim(0, place.walking_hi.max() + 5)
+ax.grid(axis="x", visible=False)
+ax.legend(frameon=False, loc="upper left")
+fig.tight_layout()
+fig.savefig(FIG / "maryland_vs_rest.png", dpi=150)
 plt.close(fig)

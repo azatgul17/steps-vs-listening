@@ -10,7 +10,10 @@ import csv
 import sys
 import xml.etree.ElementTree as ET
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
+
+from local_time import to_local
 
 OUT = Path(__file__).resolve().parent.parent / "data"
 
@@ -22,10 +25,12 @@ def main(export_path):
     # iterparse keeps memory low; the file is ~170 MB
     for _, el in ET.iterparse(export_path, events=("end",)):
         if el.tag == "Record" and el.get("type") == "HKQuantityTypeIdentifierStepCount":
-            start = el.get("startDate")  # e.g. 2024-03-01 14:05:00 +0300 (local time)
+            # Apple writes every time in the phone's current zone, e.g. 2024-03-01 14:05:00 +0300
+            start = to_local(datetime.strptime(el.get("startDate"), "%Y-%m-%d %H:%M:%S %z"))
+            day = start.date().isoformat()
             value = float(el.get("value"))
-            daily[start[:10]] += value
-            hourly[(start[:10], int(start[11:13]))] += value
+            daily[day] += value
+            hourly[(day, start.hour)] += value
         el.clear()
 
     OUT.mkdir(exist_ok=True)

@@ -23,15 +23,15 @@ import json
 import sys
 import xml.etree.ElementTree as ET
 from collections import defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
+from local_time import HOME, to_local
 from prepare_spotify import is_phone
 
 OUT = Path(__file__).resolve().parent.parent / "data"
-TZ = timezone(timedelta(hours=3))
-FIRST = datetime(2023, 11, 5, tzinfo=TZ).timestamp()  # same period as analysis.py
-LAST = datetime(2026, 11, 29, tzinfo=TZ).timestamp()  # exclusive
+FIRST = datetime(2023, 11, 5, tzinfo=HOME).timestamp()  # same period as analysis.py
+LAST = datetime(2026, 11, 29, tzinfo=HOME).timestamp()  # exclusive
 OFFSETS = range(-30, 31, 5)
 
 
@@ -93,7 +93,7 @@ def main(export_path, spotify_folder):
         w = csv.writer(f)
         w.writerow(["date", "hour", "walking_min", "walking_music_min", "no_step_min", "no_step_music_min"])
         for start in range(int(FIRST // 60), int(LAST // 60), 60):
-            t = datetime.fromtimestamp(start * 60, TZ)
+            t = to_local(datetime.fromtimestamp(start * 60, timezone.utc))
             minutes = range(start, start + 60)
             if t.hour < 8 or sum(steps.get(m, 0) for m in minutes) < 100:
                 continue
@@ -122,7 +122,7 @@ def main(export_path, spotify_folder):
         w = csv.writer(f)
         w.writerow(["date"] + [f"{o:+d}" for o in OFFSETS])
         for before, (a, b, v) in zip(walks, walks[1:]):
-            t = datetime.fromtimestamp(a, TZ)
+            t = to_local(datetime.fromtimestamp(a, timezone.utc))
             if (FIRST <= a < LAST and 8 <= t.hour <= 22 and a - before[1] >= 30 * 60
                     and v >= 500 and v / max((b - a) / 60, 1) >= 30):
                 w.writerow([t.date().isoformat()] + [music_on(a + o * 60) for o in OFFSETS])

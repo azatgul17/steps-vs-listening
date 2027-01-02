@@ -8,7 +8,7 @@ out of the repo. Only listening minutes per day / hour are written to data/.
 
 Notes
 - `ts` in the export is the moment a track *stopped*, in UTC. The start time is
-  ts - ms_played. Times are converted to Istanbul time (UTC+3 all year).
+  ts - ms_played. Times are converted to my local time (see local_time.py).
 - A play that runs over an hour boundary is split between the two hours.
 - "phone" = plays on my phone (iOS / Android phone). Tablet and desktop plays
   are counted in the total but not in phone minutes, because I only carry the
@@ -23,8 +23,9 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from local_time import to_local
+
 OUT = Path(__file__).resolve().parent.parent / "data"
-TZ = timezone(timedelta(hours=3))
 
 
 def is_phone(platform):
@@ -48,13 +49,13 @@ def main(folder):
         ms = r["ms_played"]
         if ms <= 0:
             continue
-        end = datetime.strptime(r["ts"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).astimezone(TZ)
+        end = datetime.strptime(r["ts"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
         start = end - timedelta(milliseconds=ms)
         phone = is_phone(r["platform"])
 
         # count a "play" only if it lasted at least 30 s (Spotify's own rule)
         if ms >= 30_000:
-            daily_plays[start.date().isoformat()] += 1
+            daily_plays[to_local(start).date().isoformat()] += 1
 
         # walk through the play hour by hour
         t = start
@@ -62,7 +63,8 @@ def main(folder):
             next_hour = (t + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
             chunk_end = min(next_hour, end)
             minutes = (chunk_end - t).total_seconds() / 60
-            d, h = t.date().isoformat(), t.hour
+            local = to_local(t)
+            d, h = local.date().isoformat(), local.hour
             daily_min[d] += minutes
             hourly_min[(d, h)] += minutes
             if phone:
