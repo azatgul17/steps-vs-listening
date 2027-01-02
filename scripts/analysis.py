@@ -266,6 +266,21 @@ place.to_csv(DATA / "maryland_vs_rest.csv", index=False)
 print("Music on, walking minutes vs minutes with no steps:")
 print(place.to_string(index=False))
 
+# Is that just a summer thing, or a few unusual days?
+rows = []
+for year in (2024, 2025, 2026):
+    t = mins[mins.date.between(f"{year}-06-07", f"{year}-09-14")]
+    rows.append({"same dates in": year,
+                 "walking": round(t.walking_music_min.sum() / t.walking_min.sum() * 100, 1),
+                 "no_steps": round(t.no_step_music_min.sum() / t.no_step_min.sum() * 100, 1)})
+summers = pd.DataFrame(rows)
+summers.to_csv(DATA / "same_dates_each_summer.csv", index=False)
+print(summers.to_string(index=False))
+us_days = mins[in_us].groupby("date")[["walking_min", "walking_music_min"]].sum()
+rest = us_days.sort_values("walking_music_min").iloc[:-10]
+print(f"Maryland without its 10 days with the most walking music: "
+      f"{rest.walking_music_min.sum() / rest.walking_min.sum() * 100:.0f}% of walking minutes")
+
 # and the same comparison, every three months
 quarter = pd.PeriodIndex(mins.date, freq="Q")
 rows = []
@@ -328,8 +343,6 @@ fig.tight_layout()
 fig.savefig(FIG / "hour_of_day_profile.png", dpi=150)
 plt.close(fig)
 
-print("figures written")
-
 # 4. waking hours: share of hours with music, by how much I walked that hour
 fig, ax = plt.subplots(figsize=(8, 4.2))
 bars = ax.bar(hw2.index.astype(str), hw2.listening_share, color=BLUE, width=0.55)
@@ -383,12 +396,15 @@ for key, color in [("walking", BLUE), ("no_steps", ORANGE)]:
     ax.plot(x, quarterly[key], color=color, linewidth=2, marker="o", markersize=5)
 ax.text(x[-1] + 0.25, quarterly.walking.iloc[-1], "walking\n(60+ steps/min)", color=TEXT, va="center")
 ax.text(x[-1] + 0.25, quarterly.no_steps.iloc[-1], "no steps", color=TEXT, va="center")
+q_names = list(quarterly.quarter)
+ax.axvspan(q_names.index("2025 Q2") - 0.25, q_names.index("2025 Q3") + 0.25, color=GRID, alpha=0.6, linewidth=0, zorder=0)
+ax.text(q_names.index("2025 Q2") + 0.5, 28.6, "Maryland", color=TEXT2, ha="center", va="bottom")
 ax.set_title("Music while walking vs. not, every three months")
 ax.set_ylabel("% of minutes with music on")
 ax.set_xticks(x)
 ax.set_xticklabels([q.replace(" ", "\n") if q.endswith("Q1") else q[-2:] for q in quarterly.quarter])
 ax.set_xlim(-0.4, len(x) + 1.6)
-ax.set_ylim(0, None)
+ax.set_ylim(0, 31)
 fig.tight_layout()
 fig.savefig(FIG / "walking_music_by_quarter.png", dpi=150)
 plt.close(fig)
@@ -411,3 +427,4 @@ ax.legend(frameon=False, loc="upper left")
 fig.tight_layout()
 fig.savefig(FIG / "maryland_vs_rest.png", dpi=150)
 plt.close(fig)
+print("figures written")
