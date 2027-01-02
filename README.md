@@ -99,3 +99,7 @@ python scripts/analysis.py
 ```
 
 The `prepare_*` scripts need the raw exports, so they only run on my computer. How to call each one is written at the top of the file.
+
+---
+
+<sub>AI tools (Claude) helped with the code, the analysis and the writing. The question, the data and the story behind it are mine.</sub>
